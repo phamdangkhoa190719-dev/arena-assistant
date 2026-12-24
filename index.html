@@ -1,0 +1,385 @@
+
+
+<!DOCTYPE html>
+
+<html lang="vi">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+
+<meta name="theme-color" content="#10182b">
+
+<title>Arena Assistant</title>
+
+<style>
+
+*{box-sizing:border-box}
+
+body{margin:0;background:#0c1220;color:#f3f6ff;font-family:Arial,sans-serif}
+
+header{padding:24px 18px;background:#172440;border-bottom:1px solid #344568}
+
+header h1{margin:0;color:#75baff;font-size:24px}
+
+header p{color:#aebdd5;font-size:12px}
+
+main{padding:16px;max-width:600px;margin:auto}
+
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:18px}
+
+nav button{background:#202d47;color:#cbd8ed;border:0;padding:12px 3px;border-radius:10px;font-size:12px}
+
+nav button.active{background:#2779ca;color:white}
+
+.panel{display:none}
+
+.panel.active{display:block}
+
+.card{background:#18243b;border:1px solid #344765;border-radius:15px;padding:16px;margin-bottom:14px}
+
+h2{font-size:19px;margin-top:0}
+
+h3{font-size:15px}
+
+input,select,textarea{width:100%;padding:13px;margin:7px 0;background:#0d172a;color:white;border:1px solid #40516f;border-radius:9px;font-size:15px}
+
+button.action{width:100%;padding:13px;background:#287ed0;color:white;border:0;border-radius:10px;font-weight:bold;margin-top:8px;font-size:15px}
+
+button.secondary{background:#344765}
+
+.small{color:#aabbd5;font-size:12px;line-height:1.6}
+
+.result{background:#102f4e;border-radius:10px;padding:13px;margin-top:12px;color:#9fd0ff;line-height:1.7}
+
+.item{background:#101a2c;border-radius:9px;padding:11px;margin-top:8px;font-size:13px}
+
+.timer{font-size:32px;text-align:center;font-weight:bold;margin:14px}
+
+footer{text-align:center;color:#75839d;font-size:11px;padding:20px}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+<h1>⚔ ARENA ASSISTANT</h1>
+
+<p>TRỢ LÝ CHIẾN THUẬT LIÊN QUÂN MOBILE</p>
+
+</header>
+
+<main>
+
+<nav>
+
+<button class="active" onclick="show('map',this)">🗺 Bản đồ</button>
+
+<button onclick="show('aim',this)">🎯 Ngắm chiêu</button>
+
+<button onclick="show('timer',this)">⏱ Hồi chiêu</button>
+
+<button onclick="show('notes',this)">📋 Ghi chú</button>
+
+</nav>
+
+<section id="map" class="panel active">
+
+<div class="card">
+
+<h2>🗺 Trợ lý bản đồ</h2>
+
+<p class="small">Ghi nhớ vị trí cuối cùng bạn nhìn thấy tướng địch. Không tự phát hiện vị trí trong sương mù.</p>
+
+<input id="enemy" placeholder="Tên tướng địch">
+
+<select id="lane">
+
+<option>Đường Caesar</option>
+
+<option>Đường giữa</option>
+
+<option>Đường Rồng</option>
+
+<option>Rừng</option>
+
+<option>Chưa xác định</option>
+
+</select>
+
+<input id="seen" placeholder="Thời điểm nhìn thấy (ví dụ: 02:15)">
+
+<button class="action" onclick="addEnemy()">Lưu vị trí đã thấy</button>
+
+<div id="enemies"></div>
+
+</div>
+
+</section>
+
+<section id="aim" class="panel">
+
+<div class="card">
+
+<h2>🎯 Tính điểm ngắm chiêu</h2>
+
+<p class="small">Nhập thông số để ước tính vị trí đón đầu mục tiêu. Kết quả chỉ mang tính tham khảo.</p>
+
+<label>Tốc độ di chuyển mục tiêu (đơn vị/giây)</label>
+
+<input id="speed" type="number" value="300">
+
+<label>Thời gian bay của chiêu (giây)</label>
+
+<input id="flight" type="number" value="0.5" step="0.1">
+
+<label>Hướng di chuyển</label>
+
+<select id="direction">
+
+<option value="0">Sang phải</option>
+
+<option value="180">Sang trái</option>
+
+<option value="90">Đi xuống</option>
+
+<option value="-90">Đi lên</option>
+
+</select>
+
+<button class="action" onclick="calculateAim()">Tính điểm ngắm</button>
+
+<div id="aimResult" class="result">Kết quả dự đoán sẽ hiện ở đây.</div>
+
+</div>
+
+</section>
+
+<section id="timer" class="panel">
+
+<div class="card">
+
+<h2>⏱ Đồng hồ hồi chiêu</h2>
+
+<label>Thời gian hồi chiêu (giây)</label>
+
+<input id="seconds" type="number" value="30">
+
+<div class="timer" id="clock">00:30</div>
+
+<button class="action" onclick="startTimer()">Bắt đầu đếm</button>
+
+<button class="action secondary" onclick="stopTimer()">Dừng / Đặt lại</button>
+
+</div>
+
+</section>
+
+<section id="notes" class="panel">
+
+<div class="card">
+
+<h2>📋 Ghi chú trận đấu</h2>
+
+<textarea id="memo" rows="5" placeholder="Ghi chú tướng, chiến thuật, thời điểm giao tranh..."></textarea>
+
+<button class="action" onclick="saveNote()">Lưu ghi chú</button>
+
+<div id="savedNotes"></div>
+
+</div>
+
+</section>
+
+<footer>ARENA ASSISTANT 1.0 · Công cụ hỗ trợ độc lập</footer>
+
+</main>
+
+<script>
+
+function show(id,btn){
+
+document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+
+document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+
+document.getElementById(id).classList.add('active');
+
+btn.classList.add('active');
+
+}
+
+let enemies=JSON.parse(localStorage.getItem('arenaEnemies')||'[]');
+
+function renderEnemies(){
+
+document.getElementById('enemies').innerHTML=enemies.map((e,i)=>
+
+`<div class="item">⚔ ${escapeHTML(e.name)} · ${escapeHTML(e.lane)} · ${escapeHTML(e.time)}
+
+<button class="action secondary" onclick="removeEnemy(${i})">Xóa</button></div>`).join('');
+
+}
+
+function escapeHTML(s){
+
+return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+}
+
+function addEnemy(){
+
+let name=document.getElementById('enemy').value.trim();
+
+if(!name){alert('Bạn hãy nhập tên tướng');return}
+
+enemies.push({name,lane:document.getElementById('lane').value,time:document.getElementById('seen').value||'Chưa ghi giờ'});
+
+localStorage.setItem('arenaEnemies',JSON.stringify(enemies));
+
+document.getElementById('enemy').value='';
+
+renderEnemies();
+
+}
+
+function removeEnemy(i){
+
+enemies.splice(i,1);
+
+localStorage.setItem('arenaEnemies',JSON.stringify(enemies));
+
+renderEnemies();
+
+}
+
+renderEnemies();
+
+function calculateAim(){
+
+let speed=Number(document.getElementById('speed').value);
+
+let flight=Number(document.getElementById('flight').value);
+
+let direction=Number(document.getElementById('direction').value)*Math.PI/180;
+
+if(!Number.isFinite(speed)||!Number.isFinite(flight)||speed<0||flight<0){
+
+document.getElementById('aimResult').textContent='Vui lòng nhập thông số hợp lệ.';
+
+return;
+
+}
+
+let distance=speed*flight;
+
+let x=distance*Math.cos(direction);
+
+let y=distance*Math.sin(direction);
+
+document.getElementById('aimResult').innerHTML=
+
+'Khoảng đón đầu ước tính: <b>'+distance.toFixed(1)+'</b> đơn vị.<br>'+
+
+'Dịch ngang: '+x.toFixed(1)+' đơn vị.<br>'+
+
+'Dịch dọc: '+y.toFixed(1)+' đơn vị.<br><br>Hãy điều chỉnh theo thực tế trận đấu.';
+
+}
+
+let interval=null,remaining=30;
+
+function updateClock(){
+
+let m=Math.floor(remaining/60),s=remaining%60;
+
+document.getElementById('clock').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+
+}
+
+function startTimer(){
+
+stopTimer();
+
+remaining=Math.max(1,Math.floor(Number(document.getElementById('seconds').value)||30));
+
+updateClock();
+
+interval=setInterval(()=>{
+
+remaining--;
+
+updateClock();
+
+if(remaining<=0){stopTimer();alert('Đã hết thời gian hồi chiêu!');}
+
+},1000);
+
+}
+
+function stopTimer(){
+
+if(interval)clearInterval(interval);
+
+interval=null;
+
+remaining=Math.max(0,Math.floor(Number(document.getElementById('seconds').value)||30));
+
+updateClock();
+
+}
+
+updateClock();
+
+function saveNote(){
+
+let value=document.getElementById('memo').value.trim();
+
+if(!value){alert('Bạn chưa nhập ghi chú');return}
+
+let notes=JSON.parse(localStorage.getItem('arenaNotes')||'[]');
+
+notes.unshift(value);
+
+localStorage.setItem('arenaNotes',JSON.stringify(notes));
+
+document.getElementById('memo').value='';
+
+renderNotes();
+
+}
+
+function renderNotes(){
+
+let notes=JSON.parse(localStorage.getItem('arenaNotes')||'[]');
+
+document.getElementById('savedNotes').innerHTML=notes.map((n,i)=>
+
+`<div class="item">${escapeHTML(n)}<button class="action secondary" onclick="deleteNote(${i})">Xóa</button></div>`).join('');
+
+}
+
+function deleteNote(i){
+
+let notes=JSON.parse(localStorage.getItem('arenaNotes')||'[]');
+
+notes.splice(i,1);
+
+localStorage.setItem('arenaNotes',JSON.stringify(notes));
+
+renderNotes();
+
+}
+
+renderNotes();
+
+</script>
+
+</body>
+
+</html>
